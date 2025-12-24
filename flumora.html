@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flumora AI - Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500&family=Fira+Code:wght@400&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg-color: #ffffff; --sidebar-bg: #f0f4f9; --text-color: #1f1f1f; --accent: #1a73e8; --border: #dee2e6; --msg-bg: #f0f4f9; }
+        body.dark { --bg-color: #131314; --sidebar-bg: #1e1f20; --text-color: #e3e3e3; --accent: #8ab4f8; --border: #444746; --msg-bg: #282a2d; }
+        
+        body { margin:0; font-family: 'Google Sans', sans-serif; display:flex; height:100vh; background: var(--bg-color); color: var(--text-color); transition: 0.3s; overflow: hidden; }
+
+        /* Mobile Responsive Adjustments */
+        #sidebar { width: 280px; background: var(--sidebar-bg); padding: 15px; display: flex; flex-direction: column; transition: 0.3s; z-index: 2000; position: relative; flex-shrink: 0; }
+        
+        /* Chatbox Responsive Padding */
+        #chatbox { flex:1; overflow-y:auto; padding: 20px 15%; display: flex; flex-direction: column; gap: 30px; scroll-behavior: smooth; }
+
+        #input-container { padding: 0 15% 40px 15%; position: relative; }
+
+        /* --- MOBILE STYLES (ASLI JADU YAHAN HAI) --- */
+        @media (max-width: 768px) {
+            #sidebar { 
+                position: absolute; 
+                height: 100%; 
+                left: 0; 
+                box-shadow: 10px 0 15px rgba(0,0,0,0.1);
+            }
+            #sidebar.closed { transform: translateX(-100%); width: 280px; padding: 15px; }
+            
+            #chatbox { padding: 20px 15px; } /* Mobile par side ki jagah bachayi */
+            #input-container { padding: 10px 15px 20px 15px; } /* Input bar full width */
+            
+            .loader-text { font-size: 30px; }
+            #greet-box h1 { font-size: 32px !important; }
+            .user { max-width: 90%; }
+            .gen-image { max-width: 100%; }
+            
+            /* Hide sidebar by default on mobile */
+            body:not(.sidebar-open) #sidebar { transform: translateX(-100%); position: absolute; }
+        }
+
+        /* Baki saare purane styles yahan se continue honge... */
+        #loader-screen { position: fixed; inset: 0; background: var(--bg-color); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: 0.5s; }
+        .loader-text { font-size: 40px; font-weight: bold; background: linear-gradient(90deg, #4285f4, #9b72cb, #d96570); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px; letter-spacing: 5px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.7; transform: scale(0.95); } }
+        .new-chat-btn { background: var(--border); color: var(--text-color); border: none; padding: 12px; border-radius: 50px; cursor: pointer; margin-bottom: 20px; font-weight: 500; }
+        .chat-item { padding: 10px 15px; border-radius: 12px; margin-bottom: 5px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+        .chat-item.active { background: #004a77; color: #c2e7ff; }
+        #main { flex:1; display:flex; flex-direction:column; min-width: 0; position: relative; }
+        .ai-icon, .loader-circle { width: 32px; height: 32px; border-radius: 50%; position: relative; flex-shrink: 0; }
+        .ai-icon { background: linear-gradient(45deg, #4285f4, #d96570); }
+        .ai-icon.loading::after, .loader-circle::after {
+            content: ""; position: absolute; inset: -4px; border-radius: 50%;
+            padding: 3px; background: linear-gradient(90deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #8b00ff);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor;
+            animation: rotateRGB 1s linear infinite;
+        }
+        @keyframes rotateRGB { 100% { transform: rotate(360deg); } }
+        .msg-wrapper { width: 100%; display: flex; flex-direction: column; }
+        .user { align-self: flex-end; background: var(--msg-bg); padding: 12px 20px; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .ai { align-self: flex-start; width: 100%; display: flex; gap: 15px; }
+        .ai-content { flex: 1; line-height: 1.6; font-size: 16px; word-wrap: break-word; }
+        .suggestion-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; margin-left: 47px; }
+        .chip { background: var(--sidebar-bg); border: 1px solid var(--border); padding: 6px 14px; border-radius: 18px; font-size: 13px; cursor: pointer; color: var(--text-color); }
+        .feedback-row { display: flex; gap: 15px; margin-top: 10px; margin-left: 47px; }
+        #loading-ui { display: none; align-items: center; gap: 10px; margin-bottom: 10px; padding: 0 15%; }
+        @media (max-width: 768px) { #loading-ui { padding: 0 15px; } }
+        .input-bar { background: var(--msg-bg); border-radius: 30px; padding: 5px 15px; display: flex; align-items: center; border: 1px solid var(--border); gap: 8px; }
+        input { flex:1; border:none; outline:none; background:transparent; color:var(--text-color); padding: 10px; font-size: 16px; min-width: 0; }
+        .gen-image { width: 100%; border-radius: 15px; margin-top: 10px; }
+    </style>
+</head>
+<body class="dark">
+
+<div id="loader-screen">
+    <div class="loader-text">FLUMORA</div>
+    <div class="loader-circle"></div>
+</div>
+
+<div id="sidebar" class="closed">
+    <button class="new-chat-btn" onclick="startNew()">+ New Chat</button>
+    <div id="history-box" style="flex:1; overflow-y:auto;"></div>
+</div>
+
+<div id="main">
+    <div id="header" style="padding:15px 20px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border);">
+        <span onclick="toggleSidebar()" style="cursor:pointer; font-size:24px;">☰</span>
+        <span style="font-weight: 500; letter-spacing: 1px;">FLUMORA AI</span>
+        <span onclick="toggleTheme()" style="cursor:pointer; font-size: 20px;">🌓</span>
+    </div>
+    
+    <div id="chatbox"></div>
+
+    <div id="loading-ui">
+        <div class="loader-circle" style="width:15px; height:15px;"></div>
+        <span style="font-size:13px; opacity:0.8;">Thinking...</span>
+    </div>
+
+    <div id="input-container">
+        <div class="input-bar">
+            <span class="plus-btn" onclick="togglePlusMenu(event)" style="cursor:pointer; font-size:24px;">+</span>
+            <input id="prompt-in" placeholder="Ask anything..." autocomplete="off">
+            <button id="send-btn" onclick="send()" style="background:none; border:none; color:var(--accent); font-weight:bold; cursor:pointer;">Send</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Baki aapka saara JavaScript logic wahi rahega jo aapne bheja tha.
+    // Bas ye toggle function update karlo sidebar ke liye:
+    
+    function toggleSidebar() {
+        const sb = document.getElementById('sidebar');
+        sb.classList.toggle('closed');
+        if(!sb.classList.contains('closed')) {
+            document.body.classList.add('sidebar-open');
+        } else {
+            document.body.classList.remove('sidebar-open');
+        }
+    }
+
+    // [Baki saara JS code yahan paste karein...]
+</script>
+</body>
+</html>
